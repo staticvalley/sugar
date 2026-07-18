@@ -1,4 +1,4 @@
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use clap::ValueEnum;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
@@ -28,9 +28,12 @@ impl Color {
     }
 
     pub fn try_from_rgb(rgb: &str) -> Result<Color> {
+        // note: something buggy here with the trim
         let values: Vec<&str> = rgb
-            .trim_matches(|c| matches!(c, '(' | ')'))
+            .trim_matches(|c: char| c.is_whitespace() || c == ',')
+            .trim_matches(|c: char| matches!(c, '(' | ')'))
             .split(',')
+            .map(|seg| seg.trim())
             .collect();
 
         if values.len() != 3 {
@@ -39,7 +42,12 @@ impl Color {
 
         let mut bytes = [0u8; 3];
         for i in 0..3 {
-            bytes[i] = values[i].parse::<u8>()?
+            bytes[i] = values[i].parse::<u8>().map_err(|_err| {
+                anyhow!(
+                    "RGB color values must be between 0-255 (value provided: \"{}\")",
+                    values[i]
+                )
+            })?
         }
 
         Ok(Color {

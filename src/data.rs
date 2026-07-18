@@ -1,5 +1,5 @@
 use crate::color::{Color, ColorFormat};
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use std::{
     fs::File,
     io::{BufRead, BufReader},
@@ -43,15 +43,22 @@ fn parse_line(line: &str, line_num: usize, format: ColorFormat) -> Result<Point>
         .parse()
         .map_err(|err| anyhow!("{}", err))?;
 
-    let color_str = segments
-        .next()
-        .ok_or_else(|| anyhow!("line {}: missing color", line_num))?
-        .trim();
-
     // parse color string based on format specified
     let color = match format {
-        ColorFormat::Hex => Color::try_from_hex(color_str),
-        ColorFormat::RGB => Color::try_from_rgb(color_str),
+        ColorFormat::Hex => {
+            let color_str = segments
+                .next()
+                .ok_or_else(|| anyhow!("line {}: missing color", line_num))?
+                .trim();
+            Color::try_from_hex(color_str)
+        }
+        ColorFormat::RGB => {
+            let rgb_values: Vec<&str> = segments.by_ref().take(3).collect();
+            if rgb_values.len() != 3 {
+                bail!("line {}: improper rbg color point pairing", line_num);
+            }
+            Color::try_from_rgb(&rgb_values.join(","))
+        }
     }
     .map_err(|err| anyhow!("line {}: {}", line_num, err))?;
 
