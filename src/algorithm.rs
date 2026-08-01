@@ -4,8 +4,8 @@ use std::path::Path;
 
 #[derive(Default, Debug, Copy, Clone)]
 pub struct Point {
-    pub x: usize,
-    pub y: usize,
+    pub x: u32,
+    pub y: u32,
     pub color: [f32; 3],
 }
 

@@ -187,7 +187,39 @@ impl eframe::App for SugarApplication {
                             &mut self.config.point_input.color,
                         );
                     });
+
+                    if ui.button("Add Point").clicked() {
+                        // note: can add points right on top of each other, should check for this
+                        // and report
+                        self.config.points.push(Point {
+                            x: self.config.point_input.x,
+                            y: self.config.point_input.y,
+                            color: self.config.point_input.color,
+                        });
+                    }
                 });
+
+                ui.group(|ui| {
+                    ui.label("Point List");
+                    let mut removed_point: Option<usize> = None;
+                    for (i, point) in self.config.points.iter_mut().enumerate() {
+                        ui.add_space(4.0);
+                        ui.group(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(format!("x: {}", point.x));
+                                ui.label(format!("y: {}", point.y));
+                            });
+
+                            if ui.button("Delete").clicked() {
+                                removed_point = Some(i);
+                            }
+                        });
+                    }
+                    if let Some(idx) = removed_point {
+                        self.config.points.remove(idx);
+                    }
+                });
+
                 ui.separator();
                 ui.add_space(4.0);
                 if ui.button("Generate").clicked() {
